@@ -103,12 +103,20 @@ export function ConductorArc({
 }
 
 /** The mark in a row's margin. Always paired with readable text or accessible labels. */
-export function StudioStatusMark({ status, theme }: { status: StudioTone; theme: Theme }) {
+export function StudioStatusMark({
+	status,
+	theme,
+	title = STUDIO_TONE_WORDS[status],
+}: {
+	status: StudioTone;
+	theme: Theme;
+	title?: string;
+}) {
 	return (
 		<span
 			data-studio-mark={status}
 			data-tone={status}
-			title={STUDIO_TONE_WORDS[status]}
+			title={title}
 			style={{ color: studioStatusColor(status, theme) }}
 			aria-hidden="true"
 		>
@@ -133,9 +141,11 @@ export function StudioStatusWord({ status }: { status: StudioTone }) {
 export function StudioStatusSummary({
 	statuses,
 	theme,
+	describeCompletion = false,
 }: {
 	statuses: readonly (StudioStatus | null)[];
 	theme: Theme;
+	describeCompletion?: boolean;
 }) {
 	const present = STUDIO_STATUS_ORDER.map((status) => ({
 		status,
@@ -144,17 +154,23 @@ export function StudioStatusSummary({
 	if (present.length === 0) return null;
 	return (
 		<span data-studio-status-summary>
-			{present.map(({ status, count }) => (
-				<span key={status}>
-					<StudioStatusMark status={status} theme={theme} />
-					{count > 1 && <span>{count}</span>}
-					{needsPerson(status) ? (
-						<StudioStatusWord status={status} />
-					) : (
-						<span className="sr-only">{STUDIO_TONE_WORDS[status]}</span>
-					)}
-				</span>
-			))}
+			{present.map(({ status, count }) => {
+				const completionLabel =
+					describeCompletion && status === 'done'
+						? `${count} finished, awaiting review`
+						: undefined;
+				return (
+					<span key={status} title={completionLabel}>
+						<StudioStatusMark status={status} theme={theme} title={completionLabel} />
+						{count > 1 && <span aria-hidden={completionLabel ? true : undefined}>{count}</span>}
+						{needsPerson(status) ? (
+							<StudioStatusWord status={status} />
+						) : (
+							<span className="sr-only">{completionLabel ?? STUDIO_TONE_WORDS[status]}</span>
+						)}
+					</span>
+				);
+			})}
 		</span>
 	);
 }

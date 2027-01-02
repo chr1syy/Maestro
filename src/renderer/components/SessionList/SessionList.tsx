@@ -2440,6 +2440,21 @@ function SessionListInner(props: SessionListProps) {
 		);
 	};
 
+	const collapsedStudioStatuses = (sessions: Session[]) =>
+		withoutAttention(sessions.flatMap((session) => [session, ...worktreeChildrenFor(session)]))
+			.map(statusOf)
+			.filter((status) => status !== null);
+
+	const renderStudioCollapsedSummary = (
+		statuses: ReturnType<typeof collapsedStudioStatuses>,
+		onContainerClick: () => void
+	) =>
+		statuses.length > 0 && (
+			<div data-studio-group-summary onClick={onContainerClick}>
+				<StudioStatusSummary statuses={statuses} theme={theme} />
+			</div>
+		);
+
 	const renderCollapsedPills = (
 		pillSessions: Session[],
 		keyPrefix: string,
@@ -2447,16 +2462,7 @@ function SessionListInner(props: SessionListProps) {
 	) => {
 		// Studio says in words what a closed group hides.
 		if (studio) {
-			return (
-				<div data-studio-group-summary onClick={onContainerClick}>
-					<StudioStatusSummary
-						statuses={withoutAttention(
-							pillSessions.flatMap((s) => [s, ...worktreeChildrenFor(s)])
-						).map(statusOf)}
-						theme={theme}
-					/>
-				</div>
-			);
+			return renderStudioCollapsedSummary(collapsedStudioStatuses(pillSessions), onContainerClick);
 		}
 		return (
 			<CollapsedSessionPillRows
@@ -3230,6 +3236,20 @@ function SessionListInner(props: SessionListProps) {
 									};
 									appendDescendantPills(group.id);
 								}
+								const collapsedStatuses =
+									studio && !expanded ? collapsedStudioStatuses(groupCollapsedPills) : [];
+								const inlineStatuses = collapsedStatuses.filter((status) => status === 'done');
+								const inlineStatusId =
+									inlineStatuses.length > 0 ? `sidebar-status:group:${group.id}` : undefined;
+								const inlineStatus = inlineStatusId && (
+									<span id={inlineStatusId} data-studio-inline-group-status>
+										<StudioStatusSummary
+											statuses={inlineStatuses}
+											theme={theme}
+											describeCompletion
+										/>
+									</span>
+								);
 								const rows = expanded ? (
 									<div
 										className="flex flex-col border-l ml-4"
@@ -3244,6 +3264,11 @@ function SessionListInner(props: SessionListProps) {
 											})
 										)}
 									</div>
+								) : studio ? (
+									renderStudioCollapsedSummary(
+										collapsedStatuses.filter((status) => status !== 'done'),
+										toggle
+									)
 								) : groupCollapsedPills.length > 0 ? (
 									/* Collapsed Group Palette - uses subdivided pills for worktrees */
 									renderCollapsedPills(groupCollapsedPills, `group-collapsed-${group.id}`, toggle)
@@ -3297,6 +3322,7 @@ function SessionListInner(props: SessionListProps) {
 															: group.name
 													}
 													aria-label={`${group.name}, ${statusDisplay}`}
+													aria-describedby={inlineStatusId}
 													aria-expanded={expanded}
 													onClick={toggle}
 												>
@@ -3307,6 +3333,7 @@ function SessionListInner(props: SessionListProps) {
 													)}
 													<Network className="w-4 h-4 shrink-0" />
 													<span className="truncate">{group.name}</span>
+													{inlineStatus}
 													{isTemporary && (
 														<span
 															className="shrink-0 normal-case font-medium text-2xs px-1 py-0.5 rounded"
@@ -3420,6 +3447,7 @@ function SessionListInner(props: SessionListProps) {
 												{showLeftPanelGroupMemberCount && groupMemberCount > 0 && (
 													<span className="shrink-0 opacity-60">({groupMemberCount})</span>
 												)}
+												{inlineStatus}
 											</button>
 											{rows}
 										</div>
@@ -3526,6 +3554,7 @@ function SessionListInner(props: SessionListProps) {
 													/>
 												) : (
 													<span
+														className={inlineStatusId ? 'truncate' : undefined}
 														onDoubleClick={() => startRenamingGroup(group.id)}
 														style={appearance.color ? { color: appearance.color } : undefined}
 													>
@@ -3541,6 +3570,7 @@ function SessionListInner(props: SessionListProps) {
 													active={wizardRollup.groups.has(group.id)}
 													generatingDocs={!!wizardRollup.groups.get(group.id)?.isGeneratingDocs}
 												/>
+												{inlineStatus}
 											</div>
 											<PluginUiItemsSlot surface="groupHeaderBadge" className="mr-2 shrink-0" />
 											{/* Delete button for empty groups */}

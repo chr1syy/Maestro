@@ -1008,6 +1008,29 @@ html[data-studio] [data-tour='session-list'] {
 		& > :is(svg:not(:first-child), .text-sm) {
 			display: none;
 		}
+
+		&:has(> [data-studio-inline-group-status]) {
+			min-width: 0;
+
+			& > svg:first-child {
+				flex-shrink: 0;
+			}
+
+			& > .ml-auto {
+				order: 4;
+			}
+		}
+	}
+
+	& [data-studio-inline-group-status] {
+		order: 3;
+		flex-shrink: 0;
+		letter-spacing: normal;
+		text-transform: none;
+
+		& > [data-studio-status-summary] {
+			margin-left: 0;
+		}
 	}
 
 	& [data-group-body] {
